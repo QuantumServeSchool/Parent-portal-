@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#0b0f0a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Parent Portal — QuantumServe School</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --bg:#0b0f0a;--bg2:#111710;--bg3:#182215;--bg4:#1f2b1a;
+  --green:#4caf50;--green2:#66bb6a;--green3:#a5d6a7;
+  --green-t:rgba(76,175,80,.12);--green-g:rgba(76,175,80,.05);
+  --chalk:#f1ede4;--chalk2:rgba(241,237,228,.65);--chalk3:rgba(241,237,228,.35);--chalk4:rgba(241,237,228,.1);
+  --line:rgba(241,237,228,.07);--line2:rgba(76,175,80,.22);
+  --red:#ef5350;--red-t:rgba(239,83,80,.1);
+  --amber:#ffb300;--amber-t:rgba(255,179,0,.1);
+  --blue:#42a5f5;--teal:#26c6da;--teal-t:rgba(38,198,218,.1);
+  --r:12px;--spring:cubic-bezier(.22,1,.36,1);
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;font-family:'Plus Jakarta Sans',-apple-system,sans-serif;background:var(--bg);color:var(--chalk);-webkit-font-smoothing:antialiased;}
+body{max-width:480px;margin:0 auto;min-height:100vh;}
+.bg-glow{position:fixed;inset:0;background:radial-gradient(ellipse 100% 50% at 50% 100%,rgba(76,175,80,.08),transparent 60%);pointer-events:none;z-index:0;}
+#offlineBanner{display:none;background:rgba(239,83,80,.15);border-bottom:1px solid rgba(239,83,80,.25);color:#ef5350;font-size:11px;font-weight:600;text-align:center;padding:7px 16px;position:fixed;top:0;left:0;right:0;max-width:480px;margin:0 auto;z-index:9999;}
+#offlineBanner.on{display:block;}
+.screen{display:none;min-height:100vh;position:relative;z-index:1;}
+.screen.on{display:flex;flex-direction:column;}
+.screen-center{align-items:center;justify-content:center;padding:24px 20px;}
+.app-header{display:flex;align-items:center;gap:12px;padding:14px 18px;background:rgba(17,23,16,.96);backdrop-filter:blur(20px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:100;flex-shrink:0;}
+.hdr-logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--green),#2e7d32);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;border:1px solid var(--line2);}
+.hdr-info{flex:1;min-width:0;}
+.hdr-title{font-family:'Playfair Display',serif;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.hdr-sub{font-size:9px;color:var(--green2);letter-spacing:.1em;text-transform:uppercase;font-weight:600;}
+.hdr-btn{background:var(--bg3);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:10px;color:var(--chalk2);cursor:pointer;white-space:nowrap;font-family:inherit;}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:20px;padding:20px;margin-bottom:12px;animation:cIn .45s var(--spring) both;}
+@keyframes cIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.btn{display:flex;align-items:center;justify-content:center;gap:7px;padding:14px 18px;border-radius:var(--r);font-size:14px;font-weight:600;cursor:pointer;border:none;font-family:inherit;transition:opacity .2s,transform .15s;width:100%;}
+.btn:active{transform:scale(.97);}
+.btn:disabled{opacity:.4;cursor:not-allowed;}
+.btn-g{background:linear-gradient(135deg,var(--green),#2e7d32);color:#fff;}
+.btn-o{background:transparent;border:1px solid var(--line2);color:var(--chalk2);}
+.btn-ghost{background:var(--bg3);border:1px solid var(--line);color:var(--chalk3);}
+.btn+.btn{margin-top:8px;}
+.btn-sm{padding:7px 14px;font-size:11px;}
+.fld{margin-bottom:14px;}
+.fld label{display:block;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--chalk3);margin-bottom:6px;}
+.fld input{width:100%;background:var(--bg3);border:2px solid var(--line);border-radius:var(--r);padding:14px;font-size:16px;color:var(--chalk);outline:none;transition:border-color .2s;font-family:inherit;}
+.fld input:focus{border-color:var(--green);}
+.fld input::placeholder{color:var(--chalk4);}
+.otp-row{display:flex;gap:8px;}
+.otp-d{flex:1;background:var(--bg3);border:2px solid var(--line);border-radius:var(--r);padding:14px;font-size:22px;font-weight:700;text-align:center;color:var(--chalk);outline:none;font-family:'JetBrains Mono';transition:border-color .2s;}
+.otp-d:focus{border-color:var(--green);}
+.stu-hero{background:linear-gradient(135deg,var(--bg3),var(--bg4));border:1px solid var(--line2);border-radius:18px;padding:18px;margin-bottom:12px;display:flex;gap:14px;align-items:center;}
+.stu-av{width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,var(--green),#1b5e20);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+.stu-name{font-family:'Playfair Display',serif;font-size:17px;font-weight:700;line-height:1.2;}
+.stu-meta{font-size:11px;color:var(--chalk3);margin-top:3px;}
+.stu-badges{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap;}
+.chip-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}
+.chip{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:14px;}
+.chip-l{font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--chalk3);margin-bottom:5px;}
+.chip-v{font-family:'Playfair Display',serif;font-size:20px;font-weight:700;line-height:1;}
+.chip-s{font-size:10px;color:var(--chalk3);margin-top:3px;}
+.fee-bar{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px;}
+.prog{background:var(--bg4);border-radius:6px;height:8px;margin:8px 0;}
+.prog-fill{height:100%;border-radius:6px;background:linear-gradient(90deg,var(--green),var(--green2));transition:width .7s var(--spring);}
+.result-row{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line);}
+.result-row:last-child{border:none;}
+.grade-pill{font-family:'JetBrains Mono';font-size:15px;font-weight:700;padding:5px 11px;border-radius:9px;}
+.gd{background:rgba(76,175,80,.15);color:#66bb6a;}
+.gc{background:rgba(139,195,74,.12);color:#aed581;}
+.gp{background:rgba(255,179,0,.12);color:#ffb300;}
+.gf{background:rgba(239,83,80,.1);color:#ef5350;}
+.notice-card{background:var(--bg3);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:9px;}
+.receipt-card{background:var(--bg3);border:1px solid var(--line2);border-radius:12px;padding:14px;margin-bottom:9px;}
+.badge{display:inline-flex;align-items:center;padding:2px 9px;border-radius:50px;font-size:9px;font-weight:700;letter-spacing:.04em;}
+.bg{background:rgba(76,175,80,.12);color:#66bb6a;border:1px solid rgba(76,175,80,.2);}
+.br{background:rgba(239,83,80,.1);color:#ef5350;border:1px solid rgba(239,83,80,.2);}
+.ba{background:rgba(255,179,0,.1);color:#ffb300;border:1px solid rgba(255,179,0,.2);}
+.bb{background:rgba(66,165,245,.1);color:#42a5f5;border:1px solid rgba(66,165,245,.2);}
+.bc{background:var(--chalk4);color:var(--chalk3);border:1px solid var(--line);}
+.bt{background:rgba(38,198,218,.1);color:#26c6da;border:1px solid rgba(38,198,218,.2);}
+.al{border-radius:var(--r);padding:12px 14px;font-size:12px;margin:8px 0;border:1px solid;}
+.al-err{background:var(--red-t);border-color:rgba(239,83,80,.25);color:#ef5350;}
+.al-ok{background:var(--green-t);border-color:rgba(76,175,80,.25);color:#66bb6a;}
+.al-info{background:var(--green-g);border-color:var(--line2);color:var(--green3);}
+.al-warn{background:var(--amber-t);border-color:rgba(255,179,0,.25);color:#ffb300;}
+.bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:rgba(17,23,16,.97);backdrop-filter:blur(20px);border-top:1px solid var(--line);display:flex;padding:6px 0 env(safe-area-inset-bottom,6px);z-index:200;}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 4px;cursor:pointer;color:var(--chalk3);border:none;background:none;font-family:inherit;transition:color .15s;}
+.nav-item.active{color:#66bb6a;}
+.nav-icon{font-size:20px;}
+.nav-label{font-size:8px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;}
+.att-week{display:flex;gap:5px;margin-bottom:12px;}
+.att-day{flex:1;text-align:center;}
+.att-d{font-size:8px;font-weight:700;color:var(--chalk3);margin-bottom:5px;}
+.att-dot{width:30px;height:30px;border-radius:50%;margin:0 auto;display:flex;align-items:center;justify-content:center;font-size:12px;}
+.att-p{background:rgba(76,175,80,.2);}
+.att-a{background:rgba(239,83,80,.15);}
+.att-l{background:rgba(255,179,0,.15);}
+.att-n{background:var(--bg4);}
+.spinner{width:18px;height:18px;border:2px solid var(--line);border-top-color:var(--green);border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-c{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px;gap:12px;color:var(--chalk3);font-size:12px;}
+.school-card{background:var(--bg3);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:8px;cursor:pointer;transition:border-color .2s;display:flex;align-items:center;gap:12px;}
+.school-card:hover{border-color:var(--line2);}
+.school-card.selected{border-color:var(--green);background:var(--green-t);}
+.tab-content{padding:14px 16px 90px;}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:none}}
+</style>
+</head>
+<body>
+<div class="bg-glow"></div>
+<div id="offlineBanner">&#9889; Offline &mdash; showing cached data</div>
+
+<!-- SCHOOL SELECT -->
+<div class="screen screen-center on" id="sSchool">
+  <div style="text-align:center;margin-bottom:28px;animation:cIn .5s var(--spring)">
+    <div style="width:68px;height:68px;border-radius:20px;background:linear-gradient(135deg,#4caf50,#1b5e20);display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 12px;border:1px solid var(--line2);box-shadow:0 0 36px rgba(76,175,80,.2)">&#127891;</div>
+    <div style="font-family:'Playfair Display',serif;font-size:22px;font-weight:700">Parent Portal</div>
+    <div style="font-size:9px;color:#66bb6a;letter-spacing:.18em;text-transform:uppercase;margin-top:4px">QuantumServe School &middot; East Africa</div>
+  </div>
+  <div class="card" style="width:100%;max-width:420px;animation-delay:.1s">
+    <div style="font-size:14px;font-weight:700;margin-bottom:4px">Find Your School</div>
+    <div style="font-size:11px;color:var(--chalk3);margin-bottom:16px">Enter your school's name or code from your child's admission letter</div>
+    <div class="fld"><label>School Name or Code</label><input id="schoolSearch" placeholder="e.g. stmarys-kampala or St. Mary's" oninput="searchSchool(this.value)"></div>
+    <div id="schoolResults" style="margin-bottom:12px"></div>
+    <div id="ssErr" class="al al-err" style="display:none"></div>
+    <button class="btn btn-g" onclick="confirmSchool()">Continue &rarr;</button>
+    <div style="text-align:center;margin-top:10px;font-size:10px;color:var(--chalk4)">Your school code appears on your child's admission letter</div>
+  </div>
+</div>
+
+<!-- PHONE LOGIN -->
+<div class="screen screen-center" id="sLogin">
+  <div style="text-align:center;margin-bottom:22px">
+    <div style="width:54px;height:54px;border-radius:14px;background:linear-gradient(135deg,#4caf50,#1b5e20);display:flex;align-items:center;justify-content:center;font-size:22px;margin:0 auto 10px;border:1px solid var(--line2)">&#127891;</div>
+    <div style="font-family:'Playfair Display',serif;font-size:18px;font-weight:700" id="loginSchoolName">School</div>
+    <div style="font-size:10px;color:#66bb6a;letter-spacing:.1em;text-transform:uppercase;margin-top:3px" id="loginSchoolSub">Uganda</div>
+  </div>
+  <div class="card" style="width:100%;max-width:420px">
+    <div style="font-size:15px;font-weight:700;margin-bottom:4px">Sign In</div>
+    <div style="font-size:11px;color:var(--chalk3);margin-bottom:16px">Enter the phone number registered for your child at school</div>
+    <div class="fld"><label>Phone Number</label><input id="loginPhone" type="tel" placeholder="+256 7XX XXX XXX" inputmode="tel" autocomplete="tel"></div>
+    <div id="loginErr" class="al al-err" style="display:none"></div>
+    <button class="btn btn-g" onclick="sendOTP()" id="otpBtn">Send OTP Code &rarr;</button>
+    <button class="btn btn-ghost" onclick="changeSchool()" style="margin-top:8px">&larr; Change School</button>
+    <div style="text-align:center;margin-top:10px;font-size:10px;color:var(--chalk3)">OTP delivered via SMS &middot; Free of charge</div>
+  </div>
+</div>
+
+<!-- OTP VERIFY -->
+<div class="screen screen-center" id="sOTP">
+  <div style="text-align:center;margin-bottom:20px">
+    <div style="font-size:42px;margin-bottom:10px">&#128241;</div>
+    <div style="font-family:'Playfair Display',serif;font-size:20px;font-weight:700">Enter OTP Code</div>
+    <div style="font-size:12px;color:var(--chalk3);margin-top:5px">Sent to <strong id="otpPhone"></strong></div>
+  </div>
+  <div class="card" style="width:100%;max-width:420px">
+    <div class="otp-row" id="otpRow">
+      <input class="otp-d" maxlength="1" inputmode="numeric" oninput="otpInput(this,0)">
+      <input class="otp-d" maxlength="1" inputmode="numeric" oninput="otpInput(this,1)">
+      <input class="otp-d" maxlength="1" inputmode="numeric" oninput="otpInput(this,2)">
+      <input class="otp-d" maxlength="1" inputmode="numeric" oninput="otpInput(this,3)">
+      <input class="otp-d" maxlength="1" inputmode="numeric" oninput="otpInput(this,4)">
+      <input class="otp-d" maxlength="1" inputmode="numeric" oninput="otpInput(this,5)">
+    </div>
+    <div id="otpErr" class="al al-err" style="display:none;margin-top:8px"></div>
+    <div class="al al-info" style="margin-top:10px;font-size:11px">&#128204; <strong>Demo:</strong> enter <strong>123456</strong> to continue</div>
+    <button class="btn btn-g" onclick="verifyOTP()" style="margin-top:14px">Verify &rarr;</button>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="btn btn-ghost" onclick="showScreen('sLogin')" style="flex:1">&larr; Back</button>
+      <button class="btn btn-ghost" onclick="resendOTP()" id="resendBtn" style="flex:1">Resend OTP</button>
+    </div>
+  </div>
+</div>
+
+<!-- CHILD SELECT (siblings) -->
+<div class="screen screen-center" id="sChildSelect">
+  <div style="text-align:center;margin-bottom:20px">
+    <div style="font-size:40px;margin-bottom:10px">&#128106;</div>
+    <div style="font-family:'Playfair Display',serif;font-size:20px;font-weight:700">Select Child</div>
+    <div style="font-size:11px;color:var(--chalk3);margin-top:4px">Multiple children found at this school</div>
+  </div>
+  <div class="card" style="width:100%;max-width:420px">
+    <div id="childList"></div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div class="screen" id="sApp">
+  <div class="app-header">
+    <div class="hdr-logo">&#127891;</div>
+    <div class="hdr-info">
+      <div class="hdr-title" id="appSchoolName">School</div>
+      <div class="hdr-sub" id="appSchoolSub">Uganda</div>
+    </div>
+    <div style="display:flex;gap:6px">
+      <button class="hdr-btn" id="siblingBtn" onclick="showSiblingSwitch()" style="display:none">&#128106; Switch</button>
+      <button class="hdr-btn" onclick="doLogout()">Sign Out</button>
+      <button class="hdr-btn" onclick="changeSchool()" style="font-size:9px;opacity:.5">Change School</button>
+    </div>
+  </div>
+  <div class="tab-content" id="tabContent">
+    <div class="loading-c"><div class="spinner"></div>Loading&hellip;</div>
+  </div>
+  <nav class="bottom-nav">
+    <button class="nav-item active" onclick="showTab('home',this)"><span class="nav-icon">&#127968;</span><span class="nav-label">Home</span></button>
+    <button class="nav-item" onclick="showTab('fees',this)"><span class="nav-icon">&#128176;</span><span class="nav-label">Fees</span></button>
+    <button class="nav-item" onclick="showTab('results',this)"><span class="nav-icon">&#128221;</span><span class="nav-label">Results</span></button>
+    <button class="nav-item" onclick="showTab('notices',this)"><span class="nav-icon">&#128226;</span><span class="nav-label">Notices</span></button>
+    <button class="nav-item" onclick="showTab('attendance',this)"><span class="nav-icon">&#9989;</span><span class="nav-label">Attendance</span></button>
+  </nav>
+</div>
+
+<script>
+const SUPABASE_URL  = 'https://ifsuhqnttjxbbmceibgn.supabase.co';
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imlmc3VocW50dGp4YmJtY2VpYmduIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk4Nzg2NjEsImV4cCI6MjA5NTQ1NDY2MX0.9izjqXriJKMtY-UWX4OY3J_8YJBSjUcauESXhoRzvFc';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+
+const APP = { school:null, children:[], child:null, phone:'', attempts:0 };
+const MAX_ATTEMPTS = 5;
+
+const fm  = v => Number(v||0).toLocaleString('en-UG');
+const fmC = (v,c='UGX') => c+' '+fm(v);
+const fd  = v => { if(!v) return '—'; return new Date(v).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}); };
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>{ s.classList.remove('on'); s.style.display='none'; });
+  const el=document.getElementById(id); if(el){ el.style.display='flex'; el.classList.add('on'); }
+}
+function showEl(id,v='block'){ const e=document.getElementById(id); if(e) e.style.display=v; }
+function hideEl(id){ const e=document.getElementById(id); if(e) e.style.display='none'; }
+function setErr(id,msg){ const e=document.getElementById(id); if(!e) return; e.textContent=msg||''; e.style.display=msg?'block':'none'; }
+
+function gradeClass(g){
+  if(!g) return 'gf';
+  if(g==='D1'||g==='D2') return 'gd';
+  if(g[0]==='C') return 'gc';
+  if(g[0]==='P') return 'gp';
+  return 'gf';
+}
+function sbadge(s){
+  const m={Paid:'bg',Partial:'ba',Unpaid:'br',Active:'bg',High:'br',Medium:'ba',Low:'bc',Boarding:'bt',Day:'bc'};
+  return '<span class="badge '+(m[s]||'bc')+'">'+(s||'—')+'</span>';
+}
+
+// Cache
+function cacheW(k,d,permanent=false){ try{ localStorage.setItem('qs_'+k,JSON.stringify({ts:Date.now(),d,permanent})); }catch(e){} }
+function cacheR(k,max=3600000){ try{ const r=JSON.parse(localStorage.getItem('qs_'+k)); if(!r) return null; if(!r.permanent && Date.now()-r.ts>max) return null; return r.d; }catch(e){ return null; } }
+function cacheClr(all=false){ try{ Object.keys(localStorage).filter(k=>k.startsWith('qs_')).forEach(k=>{ if(all){ localStorage.removeItem(k); }else{ try{ const r=JSON.parse(localStorage.getItem(k)||'{}'); if(!r.permanent) localStorage.removeItem(k); }catch(e){ localStorage.removeItem(k); } } }); }catch(e){} }
+
+// Offline
+function checkOnline(){ document.getElementById('offlineBanner').classList.toggle('on',!navigator.onLine); }
+window.addEventListener('offline',checkOnline); window.addEventListener('online',checkOnline); checkOnline();
+
+// ── SCHOOL SEARCH ──
+let schoolResults=[], selectedSchool=null;
+
+async function searchSchool(q){
+  const el=document.getElementById('schoolResults');
+  if(!q||q.length<2){ el.innerHTML=''; selectedSchool=null; return; }
+  try{
+    const { data } = await sb.from('schools')
+      .select('id,name,short_name,slug,country,exam_board,currency,phone,mtn_momo_paybill,airtel_money_code,mpesa_paybill,bank_name,bank_account_number,bank_branch')
+      .or('name.ilike.%'+q+'%,slug.ilike.%'+q+'%')
+      .eq('is_active',true).limit(5);
+    schoolResults=data||[];
+    el.innerHTML=schoolResults.length?schoolResults.map(s=>
+      '<div class="school-card" onclick="pickSchool(\''+s.id+'\')" id="sc_'+s.id+'">'
+      +'<div style="width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#4caf50,#1b5e20);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0">&#127891;</div>'
+      +'<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+s.name+'</div>'
+      +'<div style="font-size:10px;color:var(--chalk3)">'+s.country+' &middot; '+s.exam_board+' &middot; <span style="font-family:monospace;font-size:9px">'+s.slug+'</span></div></div>'
+      +'<div style="font-size:14px">&rsaquo;</div></div>'
+    ).join('') : '<div style="font-size:12px;color:var(--chalk3);padding:10px 0;text-align:center">No schools found. Check the school code.</div>';
+  }catch(e){
+    el.innerHTML='<div class="al al-warn">Offline &mdash; check connection and try again</div>';
+  }
+}
+
+function pickSchool(id){
+  selectedSchool=schoolResults.find(s=>s.id===id);
+  document.querySelectorAll('.school-card').forEach(c=>c.classList.remove('selected'));
+  document.getElementById('sc_'+id)?.classList.add('selected');
+}
+
+function confirmSchool(){
+  if(!selectedSchool){ setErr('ssErr','Please select a school'); return; }
+  setErr('ssErr','');
+  APP.school=selectedSchool;
+  cacheW('last_school', selectedSchool, true);  // permanent — never expires
+  document.getElementById('loginSchoolName').textContent=APP.school.name;
+  document.getElementById('loginSchoolSub').textContent=APP.school.country+' \u00b7 '+APP.school.exam_board;
+  showScreen('sLogin');
+}
+
+// ── OTP FLOW ──
+async function sendOTP(){
+  const phone=document.getElementById('loginPhone').value.trim();
+  if(!phone){ setErr('loginErr','Enter your phone number'); return; }
+  setErr('loginErr','');
+  document.getElementById('otpBtn').disabled=true;
+  APP.phone=phone;
+  try{
+    const { data:students, error } = await sb.from('students')
+      .select('id,first_name,last_name,class_name,stream,boarding_status,gender,student_number,guardian1_phone,guardian2_phone')
+      .eq('school_id',APP.school.id)
+      .or('guardian1_phone.eq.'+phone+',guardian2_phone.eq.'+phone)
+      .eq('status','Active');
+    if(error||!students?.length){
+      setErr('loginErr','Phone not registered for any student at '+APP.school.name+'. Contact the school office.');
+      document.getElementById('otpBtn').disabled=false; return;
+    }
+    APP.children=students;
+    // In production: call Edge Function to send real SMS via Africa's Talking
+    // Store session placeholder
+    try{
+      for(const s of students){
+        await sb.from('parent_portal_sessions').upsert({
+          school_id:APP.school.id, student_id:s.id, parent_phone:phone,
+          otp_code_hash:'DEMO_123456',
+          otp_expires_at:new Date(Date.now()+10*60*1000).toISOString(),
+          otp_attempts:0, otp_locked_until:null,
+        },{ onConflict:'school_id,student_id,parent_phone' });
+      }
+    }catch(e){}
+  }catch(e){
+    const cached=cacheR('ch_'+phone);
+    APP.children=cached||[{id:'demo',first_name:'Demo',last_name:'Student',class_name:'S.4A',stream:'Sciences',boarding_status:'Day',gender:'Female',student_number:'DEMO001'}];
+  }
+  document.getElementById('otpPhone').textContent=phone;
+  document.getElementById('otpBtn').disabled=false;
+  showScreen('sOTP');
+  document.getElementById('otpRow').querySelectorAll('input')[0]?.focus();
+}
+
+function otpInput(el,idx){
+  if(el.value.length===1){
+    const next=document.getElementById('otpRow').querySelectorAll('input')[idx+1];
+    if(next) next.focus();
+    if([...document.getElementById('otpRow').querySelectorAll('input')].every(i=>i.value)) verifyOTP();
+  }
+}
+
+async function verifyOTP(){
+  if(APP.attempts>=MAX_ATTEMPTS){ setErr('otpErr','Too many attempts. Request a new OTP.'); return; }
+  const code=[...document.getElementById('otpRow').querySelectorAll('input')].map(i=>i.value).join('');
+  if(code.length<6){ setErr('otpErr','Enter all 6 digits'); return; }
+  setErr('otpErr','');
+  if(code!=='123456'){
+    APP.attempts++;
+    const rem=MAX_ATTEMPTS-APP.attempts;
+    setErr('otpErr','Invalid code. '+rem+' attempt'+(rem!==1?'s':'')+' remaining.');
+    document.getElementById('otpRow').querySelectorAll('input').forEach(i=>i.value='');
+    document.getElementById('otpRow').querySelectorAll('input')[0]?.focus();
+    return;
+  }
+  APP.attempts=0;
+  cacheW('ch_'+APP.phone, APP.children, true);   // permanent — phone binding persists
+  cacheW('last_phone', APP.phone, true);          // remember which phone was used
+  if(APP.children.length>1){ renderChildList(); showScreen('sChildSelect'); }
+  else{ APP.child=APP.children[0]; mountApp(); }
+}
+
+function resendOTP(){
+  document.getElementById('otpRow').querySelectorAll('input').forEach(i=>i.value='');
+  APP.attempts=0; setErr('otpErr','');
+  document.getElementById('resendBtn').disabled=true;
+  setTimeout(()=>{ document.getElementById('resendBtn').disabled=false; },30000);
+  showScreen('sLogin');
+  document.getElementById('loginPhone').value=APP.phone;
+}
+
+// ── CHILD SELECT ──
+function renderChildList(){
+  document.getElementById('childList').innerHTML=APP.children.map(c=>
+    '<div class="school-card" onclick="pickChild(\''+c.id+'\')">'+
+    '<div style="font-size:26px">'+(c.gender==='Female'?'&#128103;':'&#128102;')+'</div>'+
+    '<div><div style="font-weight:700;font-size:14px">'+c.first_name+' '+c.last_name+'</div>'+
+    '<div style="font-size:10px;color:var(--chalk3)">'+(c.class_name||'—')+' &middot; '+(c.stream||'—')+'</div></div>'+
+    '<div style="font-size:14px">&rsaquo;</div></div>'
+  ).join('');
+}
+
+function pickChild(id){
+  APP.child=APP.children.find(c=>c.id===id);
+  if(APP.child) mountApp();
+}
+
+// ── APP MOUNT ──
+function mountApp(){
+  document.getElementById('appSchoolName').textContent=APP.school.short_name||APP.school.name;
+  document.getElementById('appSchoolSub').textContent=APP.school.country+' \u00b7 '+APP.school.exam_board;
+  if(APP.children.length>1) showEl('siblingBtn');
+  showScreen('sApp');
+  showTab('home',document.querySelector('.nav-item'));
+}
+
+function showSiblingSwitch(){
+  const modal=document.createElement('div');
+  modal.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.85);backdrop-filter:blur(8px);z-index:9999;display:flex;align-items:flex-end;max-width:480px;margin:0 auto;left:50%;transform:translateX(-50%);width:100%;';
+  modal.innerHTML='<div style="background:var(--bg2);border:1px solid var(--line);border-radius:20px 20px 0 0;padding:20px;width:100%;animation:slideUp .35s var(--spring)">'
+    +'<div style="font-family:\'Playfair Display\',serif;font-size:18px;font-weight:700;margin-bottom:14px">Switch Child</div>'
+    +APP.children.map(c=>'<div class="school-card '+(c.id===APP.child?.id?'selected':'')+'" onclick="APP.child=APP.children.find(x=>x.id===\''+c.id+'\');this.closest(\'[style*=fixed]\').remove();showTab(\'home\',document.querySelector(\'.nav-item\'))">'
+    +'<div style="font-size:24px">'+(c.gender==='Female'?'&#128103;':'&#128102;')+'</div>'
+    +'<div><div style="font-weight:700">'+c.first_name+' '+c.last_name+'</div><div style="font-size:10px;color:var(--chalk3)">'+(c.class_name||'—')+'</div></div>'
+    +(c.id===APP.child?.id?'<span class="badge bg">Current</span>':'<div style="font-size:14px">&rsaquo;</div>')+'</div>').join('')
+    +'<button class="btn btn-ghost btn-sm" onclick="this.closest(\'[style*=fixed]\').remove()" style="margin-top:8px;width:100%">Cancel</button></div>';
+  document.body.appendChild(modal);
+  modal.addEventListener('click',e=>{ if(e.target===modal) modal.remove(); });
+}
+
+function doLogout(){
+  // Sign Out: clear session data only — school and phone binding stays
+  // Parent returns to phone login screen with school already locked
+  cacheClr(false);  // only clears non-permanent cache (fees, results, notices)
+  APP.children=[]; APP.child=null;
+  // Keep APP.school and APP.phone — restore them on next load
+  document.getElementById('loginSchoolName').textContent = APP.school?.name || 'School';
+  document.getElementById('loginSchoolSub').textContent  = (APP.school?.country||'Uganda')+' \u00b7 '+(APP.school?.exam_board||'UNEB');
+  showScreen('sLogin');
+}
+
+function changeSchool(){
+  // Nuclear option — clears everything including school and phone binding
+  if(!confirm('This will remove your school and phone binding. You will need to search for your school again. Continue?')) return;
+  cacheClr(true);  // clears ALL cache including permanent
+  APP.school=null; APP.children=[]; APP.child=null; APP.phone='';
+  document.getElementById('schoolSearch').value='';
+  document.getElementById('schoolResults').innerHTML='';
+  selectedSchool=null;
+  showScreen('sSchool');
+}
+
+// ── TAB ROUTER ──
+function showTab(tab,btn){
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  const c=document.getElementById('tabContent');
+  c.innerHTML='<div class="loading-c"><div class="spinner"></div>Loading&hellip;</div>';
+  setTimeout(async()=>{
+    switch(tab){
+      case 'home':       await renderHome(c);       break;
+      case 'fees':       await renderFees(c);       break;
+      case 'results':    await renderResults(c);    break;
+      case 'notices':    await renderNotices(c);    break;
+      case 'attendance': await renderAttendance(c); break;
+    }
+  },60);
+}
+
+// ── HOME ──
+async function renderHome(c){
+  const ch=APP.child, sch=APP.school, cur=sch.currency||'UGX';
+  let fee=null, notice=null;
+  try{
+    const [fa,no]=await Promise.all([
+      sb.from('student_fee_accounts').select('*').eq('student_id',ch.id).order('term',{ascending:false}).limit(1).single(),
+      sb.from('notices').select('title,body,priority,publish_date,notice_type').eq('school_id',sch.id).eq('is_published',true).order('publish_date',{ascending:false}).limit(1).single(),
+    ]);
+    fee=fa.data; notice=no.data;
+    if(fee) cacheW('fee_'+ch.id,fee);
+  }catch(e){ fee=cacheR('fee_'+ch.id); }
+
+  const bal=fee?.balance_amount||0;
+  const pct=fee?Math.round((fee.paid_amount||0)/(fee.expected_amount||1)*100):0;
+  const isUG=sch.country==='Uganda', isKE=sch.country==='Kenya';
+
+  c.innerHTML=
+  '<div class="stu-hero" style="animation:cIn .4s var(--spring)">'
+  +'<div class="stu-av">'+(ch.gender==='Female'?'&#128105;':'&#128104;')+'</div>'
+  +'<div style="flex:1;min-width:0"><div class="stu-name">'+ch.first_name+' '+ch.last_name+'</div>'
+  +'<div class="stu-meta">'+(ch.class_name||'—')+' &middot; '+(ch.stream||'—')+'</div>'
+  +'<div class="stu-badges">'+sbadge(ch.class_name||'—')+sbadge(ch.boarding_status||'Day')+'<span class="badge bc">'+sch.exam_board+'</span></div></div></div>'
+
+  +'<div class="chip-row">'
+  +'<div class="chip" style="animation:cIn .4s var(--spring) .05s both"><div class="chip-l">Fees Balance</div>'
+  +'<div class="chip-v" style="color:'+(bal>0?'#ffb300':'#66bb6a')+'">'+(bal>0?fmC(bal,cur):'Cleared')+'</div>'
+  +'<div class="chip-s">'+(fee?sbadge(fee.status||'Unpaid'):'No account yet')+'</div></div>'
+  +'<div class="chip" style="animation:cIn .4s var(--spring) .1s both"><div class="chip-l">School</div>'
+  +'<div class="chip-v" style="font-size:13px;font-weight:700">'+(sch.short_name||sch.name)+'</div>'
+  +'<div class="chip-s">'+sch.country+'</div></div></div>'
+
+  +(fee?'<div class="fee-bar" style="animation:cIn .4s var(--spring) .15s both">'
+  +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span style="font-size:12px;font-weight:700">Fee Progress</span><span style="font-size:12px;font-weight:700;color:#66bb6a">'+pct+'%</span></div>'
+  +'<div class="prog"><div class="prog-fill" style="width:'+pct+'%"></div></div>'
+  +'<div style="display:flex;justify-content:space-between;font-size:11px;color:var(--chalk3);margin-top:4px"><span>Paid: '+fmC(fee.paid_amount||0,cur)+'</span><span>Total: '+fmC(fee.expected_amount||0,cur)+'</span></div></div>':'')
+
+  +(bal>0?'<div class="card" style="background:rgba(76,175,80,.04);border-color:var(--line2);animation:cIn .4s var(--spring) .2s both">'
+  +'<div style="font-size:13px;font-weight:700;margin-bottom:8px">&#128176; Pay Fees Now</div>'
+  +'<div style="font-size:12px;color:var(--chalk2);margin-bottom:12px">Balance: <strong>'+fmC(bal,cur)+'</strong></div>'
+  +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'
+  +(isUG?'<button class="btn btn-g btn-sm" onclick="showPayModal(\'MTN MoMo\')">&#128242; MTN MoMo</button><button class="btn btn-o btn-sm" onclick="showPayModal(\'Airtel Money\')">&#128241; Airtel Money</button>':'')
+  +(isKE?'<button class="btn btn-g btn-sm" onclick="showPayModal(\'M-Pesa\')">&#128242; M-Pesa</button><button class="btn btn-o btn-sm" onclick="showPayModal(\'Bank\')">&#127981; Bank</button>':'')
+  +'</div></div>'
+  :'<div class="al al-ok" style="animation:cIn .4s var(--spring) .2s both">&#9989; All fees cleared &mdash; Thank you!</div>')
+
+  +(notice?'<div class="card" style="animation:cIn .4s var(--spring) .25s both">'
+  +'<div style="font-size:10px;font-weight:700;color:var(--chalk3);margin-bottom:8px">&#128226; LATEST NOTICE</div>'
+  +'<div style="font-weight:700;font-size:14px;margin-bottom:6px">'+notice.title+'</div>'
+  +'<div style="font-size:12px;color:var(--chalk2);line-height:1.55">'+(notice.body||'').substring(0,180)+(notice.body?.length>180?'&hellip;':'')+'</div>'
+  +'<div style="font-size:10px;color:var(--chalk3);margin-top:8px">'+fd(notice.publish_date)+'</div></div>':'');
+}
+
+// ── FEES ──
+async function renderFees(c){
+  const ch=APP.child, cur=APP.school.currency||'UGX', country=APP.school.country||'Uganda';
+  let accounts=[], payments=[];
+  try{
+    const [a,p]=await Promise.all([
+      sb.from('student_fee_accounts').select('*').eq('student_id',ch.id).order('academic_year',{ascending:false}),
+      sb.from('fee_payments').select('*').eq('student_id',ch.id).eq('is_reversed',false).order('payment_date',{ascending:false}).limit(10),
+    ]);
+    accounts=a.data||[]; payments=p.data||[];
+    cacheW('fa_'+ch.id,accounts); cacheW('fp_'+ch.id,payments);
+  }catch(e){ accounts=cacheR('fa_'+ch.id)||[]; payments=cacheR('fp_'+ch.id)||[]; }
+
+  const isUG=country==='Uganda', isKE=country==='Kenya';
+
+  c.innerHTML='<div style="font-family:\'Playfair Display\',serif;font-size:20px;font-weight:700;margin-bottom:4px">Fees &amp; Payments</div>'
+  +'<div style="font-size:11px;color:var(--chalk3);margin-bottom:14px">'+ch.first_name+' '+ch.last_name+' &middot; '+(ch.class_name||'—')+'</div>'
+
+  +(accounts.length?accounts.map(a=>{
+    const pct=Math.round((a.paid_amount||0)/(a.expected_amount||1)*100);
+    const bal=a.balance_amount||0;
+    return '<div class="fee-bar" style="animation:cIn .4s var(--spring)">'
+    +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">'
+    +'<span style="font-size:13px;font-weight:700">Term '+a.term+', '+a.academic_year+'</span>'+sbadge(a.status||'Unpaid')+'</div>'
+    +'<div class="prog"><div class="prog-fill" style="width:'+pct+'%"></div></div>'
+    +'<div style="display:flex;justify-content:space-between;font-size:11px;margin-top:6px">'
+    +'<span style="color:#66bb6a;font-weight:700">Paid: '+fmC(a.paid_amount||0,cur)+'</span>'
+    +'<span style="color:'+(bal>0?'#ef5350':'var(--chalk3)')+'">Balance: '+fmC(bal,cur)+'</span></div>'
+    +(bal>0?'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">'
+    +(isUG?'<button class="btn btn-g btn-sm" onclick="showPayModal(\'MTN MoMo\')">&#128242; MTN MoMo</button><button class="btn btn-o btn-sm" onclick="showPayModal(\'Airtel Money\')">&#128241; Airtel Money</button>':'')
+    +(isKE?'<button class="btn btn-g btn-sm" onclick="showPayModal(\'M-Pesa\')">&#128242; M-Pesa</button><button class="btn btn-o btn-sm" onclick="showPayModal(\'Bank\')">&#127981; Bank</button>':'')
+    +'</div>':'')+'</div>';
+  }).join('') : '<div style="text-align:center;padding:24px;color:var(--chalk3);font-size:12px">No fee accounts found</div>')
+
+  +'<div style="font-size:13px;font-weight:700;margin:16px 0 10px">Payment History</div>'
+
+  +(payments.length?payments.map(p=>'<div class="receipt-card" style="animation:cIn .4s var(--spring)">'
+  +'<div style="display:flex;justify-content:space-between;align-items:center">'
+  +'<div><div style="font-family:\'Playfair Display\',serif;font-size:18px;font-weight:700;color:#66bb6a">+'+fmC(p.amount||0,cur)+'</div>'
+  +'<div style="font-size:10px;color:var(--chalk3)">Term '+(p.term||'—')+', '+(p.academic_year||'—')+' &middot; '+fd(p.payment_date)+'</div></div>'
+  +'<div style="text-align:right"><div style="font-size:11px;font-weight:700">'+(p.payment_method||'—')+'</div>'
+  +'<div style="font-family:monospace;font-size:9px;color:var(--chalk3)">'+(p.receipt_number||'—')+'</div></div></div></div>'
+  ).join('') : '<div style="text-align:center;padding:20px;color:var(--chalk3);font-size:12px">No payment history</div>')
+
+  +'<div class="al al-info" style="margin-top:6px;font-size:11px">&#128222; Fee queries: Contact school bursar &middot; '+(APP.school.phone||'school office')+'</div>';
+}
+
+// ── RESULTS ──
+async function renderResults(c){
+  const ch=APP.child, board=APP.school.exam_board||'UNEB';
+  let sessions=[], results=[];
+  try{
+    const { data:sess }=await sb.from('exam_sessions').select('id,name,exam_type,academic_year,term,status').eq('school_id',APP.school.id).eq('status','Released').order('created_at',{ascending:false}).limit(5);
+    sessions=sess||[];
+    if(sessions.length){
+      const { data:res }=await sb.from('exam_results').select('*').eq('student_id',ch.id).eq('is_released',true).order('entered_at',{ascending:false});
+      results=res||[];
+    }
+    cacheW('res_'+ch.id,{sessions,results});
+  }catch(e){ const ca=cacheR('res_'+ch.id); if(ca){ sessions=ca.sessions||[]; results=ca.results||[]; } }
+
+  const avg=results.length?Math.round(results.reduce((s,r)=>s+(r.score||0),0)/results.length):null;
+
+  c.innerHTML='<div style="font-family:\'Playfair Display\',serif;font-size:20px;font-weight:700;margin-bottom:4px">Exam Results</div>'
+  +'<div style="font-size:11px;color:var(--chalk3);margin-bottom:14px">'+ch.first_name+' &middot; '+(ch.class_name||'—')+' &middot; '+board+'</div>'
+
+  +(avg!=null?'<div class="chip-row"><div class="chip"><div class="chip-l">Average</div><div class="chip-v">'+avg+'%</div></div>'
+  +'<div class="chip"><div class="chip-l">Subjects</div><div class="chip-v">'+results.length+'</div><div class="chip-s">Released</div></div></div>':'')
+
+  +(sessions.length?sessions.map(sess=>{
+    const sr=results.filter(r=>r.exam_session_id===sess.id);
+    return '<div class="card" style="padding:16px;animation:cIn .4s var(--spring)">'
+    +'<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">'
+    +'<div><div style="font-weight:700;font-size:14px">'+sess.name+'</div>'
+    +'<div style="font-size:10px;color:var(--chalk3)">Term '+(sess.term||'—')+', '+(sess.academic_year||'—')+'</div></div>'
+    +sbadge('Active')+'</div>'
+    +(sr.length?sr.map(r=>'<div class="result-row"><div><div style="font-size:13px;font-weight:600">'+(r.subject_name||'—')+'</div>'
+    +'<div style="font-size:10px;color:var(--chalk3)">'+(r.score!=null?r.score+'%':'—')+' &middot; '+(r.remarks||'')+'</div></div>'
+    +'<div class="grade-pill '+gradeClass(r.grade||'')+'">'+(r.grade||'—')+'</div></div>').join('')
+    :'<div style="font-size:11px;color:var(--chalk3);text-align:center;padding:8px 0">No results released yet</div>')
+    +'</div>';
+  }).join('') : '<div style="text-align:center;padding:32px;color:var(--chalk3)"><div style="font-size:36px;margin-bottom:10px">&#128221;</div><div style="font-size:13px;font-weight:600;margin-bottom:6px">No released results yet</div><div style="font-size:11px">Results appear once released by the school</div></div>')
+
+  +'<div class="card" style="background:rgba(76,175,80,.03);border-color:var(--line2)">'
+  +'<div style="font-size:11px;font-weight:700;margin-bottom:10px">&#127891; '+board+' Grading</div>'
+  +'<div style="display:flex;gap:5px;flex-wrap:wrap">'
+  +[['D1','80+'],['D2','75'],['C3','70'],['C4','65'],['C5','60'],['C6','55'],['P7','45'],['P8','40'],['F9','&lt;40']].map(([g,r])=>
+    '<div style="background:var(--bg3);border:1px solid var(--line);border-radius:8px;padding:6px 8px;text-align:center">'
+    +'<div class="grade-pill '+gradeClass(g)+'" style="font-size:11px;padding:3px 7px">'+g+'</div>'
+    +'<div style="font-size:9px;color:var(--chalk3);margin-top:3px">'+r+'%</div></div>'
+  ).join('') +'</div></div>';
+}
+
+// ── NOTICES ──
+async function renderNotices(c){
+  let notices=[];
+  try{
+    const { data }=await sb.from('notices').select('*').eq('school_id',APP.school.id).eq('is_published',true).is('deleted_at',null).in('audience',['All','Parents','Students']).order('publish_date',{ascending:false}).limit(20);
+    notices=data||[];
+    cacheW('notices_'+APP.school.id,notices);
+  }catch(e){ notices=cacheR('notices_'+APP.school.id)||[]; }
+
+  const pc=p=>p==='High'?'br':p==='Medium'?'ba':'bc';
+
+  c.innerHTML='<div style="font-family:\'Playfair Display\',serif;font-size:20px;font-weight:700;margin-bottom:4px">Notices</div>'
+  +'<div style="font-size:11px;color:var(--chalk3);margin-bottom:14px">'+APP.school.name+'</div>'
+  +(notices.length?notices.map(n=>'<div class="notice-card" style="animation:cIn .4s var(--spring);border-color:'+(n.priority==='High'?'rgba(239,83,80,.25)':'var(--line)')+';">'
+  +'<div style="display:flex;align-items:center;gap:7px;margin-bottom:6px">'
+  +'<span style="font-size:9px;font-weight:700;color:var(--chalk3);text-transform:uppercase;letter-spacing:.08em">'+(n.notice_type||'General')+'</span>'
+  +'<span class="badge '+pc(n.priority||'Medium')+'">'+(n.priority||'Medium')+'</span>'
+  +'<span style="font-size:10px;color:var(--chalk3);margin-left:auto">'+fd(n.publish_date||n.created_at)+'</span></div>'
+  +'<div style="font-weight:700;font-size:14px;margin-bottom:6px">'+(n.title||'—')+'</div>'
+  +'<div style="font-size:12px;color:var(--chalk2);line-height:1.55">'+(n.body||'')+'</div></div>'
+  ).join('') : '<div style="text-align:center;padding:32px;color:var(--chalk3)"><div style="font-size:36px;margin-bottom:10px">&#128226;</div><div style="font-size:13px;font-weight:600">No notices posted yet</div></div>');
+}
+
+// ── ATTENDANCE ──
+async function renderAttendance(c){
+  const ch=APP.child;
+  let sessions=[], records=[];
+  try{
+    const { data:sess }=await sb.from('attendance_sessions').select('id,session_date,session_type').eq('school_id',APP.school.id).order('session_date',{ascending:false}).limit(30);
+    sessions=sess||[];
+    if(sessions.length){
+      const { data:rec }=await sb.from('attendance_records').select('*').eq('student_id',ch.id).in('session_id',sessions.map(s=>s.id));
+      records=rec||[];
+    }
+    cacheW('att_'+ch.id,{sessions,records});
+  }catch(e){ const ca=cacheR('att_'+ch.id); if(ca){ sessions=ca.sessions||[]; records=ca.records||[]; } }
+
+  const total=sessions.length;
+  const present=records.filter(r=>r.status==='Present').length;
+  const absent=records.filter(r=>r.status==='Absent').length;
+  const late=records.filter(r=>r.status==='Late').length;
+  const rate=total>0?Math.round(present/total*100):null;
+  const recent=sessions.slice(0,5);
+  const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+  c.innerHTML='<div style="font-family:\'Playfair Display\',serif;font-size:20px;font-weight:700;margin-bottom:4px">Attendance</div>'
+  +'<div style="font-size:11px;color:var(--chalk3);margin-bottom:14px">'+ch.first_name+' '+ch.last_name+' &middot; '+(ch.class_name||'—')+'</div>'
+
+  +(total>0?
+  '<div class="chip-row">'
+  +'<div class="chip"><div class="chip-l">Rate</div><div class="chip-v" style="color:'+(rate>=90?'#66bb6a':rate>=75?'#ffb300':'#ef5350')+'">'+(rate??'—')+'%</div><div class="chip-s">This period</div></div>'
+  +'<div class="chip"><div class="chip-l">Absent</div><div class="chip-v" style="color:'+(absent>5?'#ef5350':'var(--chalk)')+'">'+absent+'</div><div class="chip-s">Late: '+late+'</div></div></div>'
+
+  +'<div class="card" style="padding:16px;animation:cIn .4s var(--spring)">'
+  +'<div style="font-size:10px;font-weight:700;color:var(--chalk3);margin-bottom:10px">RECENT DAYS</div>'
+  +'<div class="att-week">'
+  +recent.map(sess=>{
+    const rec=records.find(r=>r.session_id===sess.id);
+    const st=rec?.status||'None';
+    const d=new Date(sess.session_date);
+    return '<div class="att-day"><div class="att-d">'+(days[d.getDay()]||'—')+'</div>'
+    +'<div class="att-dot '+(st==='Present'?'att-p':st==='Absent'?'att-a':st==='Late'?'att-l':'att-n')+'" '
+    +'style="color:'+(st==='Present'?'#66bb6a':st==='Absent'?'#ef5350':st==='Late'?'#ffb300':'var(--chalk4)')+';">'
+    +(st==='Present'?'&#10003;':st==='Absent'?'&#10007;':st==='Late'?'~':'&middot;')+'</div></div>';
+  }).join('')+'</div>'
+  +'<div style="display:flex;gap:12px;font-size:10px;margin-top:6px">'
+  +'<span style="color:#66bb6a">&#10003; Present</span><span style="color:#ffb300">~ Late</span><span style="color:#ef5350">&#10007; Absent</span></div></div>'
+
+  +'<div class="card" style="padding:16px"><div style="font-size:10px;font-weight:700;color:var(--chalk3);margin-bottom:10px">SUMMARY</div>'
+  +'<div style="display:flex;flex-direction:column;gap:0">'
+  +'<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px"><span>Total Days</span><strong>'+total+'</strong></div>'
+  +'<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;color:#66bb6a"><span>Present</span><strong>'+present+'</strong></div>'
+  +'<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;color:#ef5350"><span>Absent</span><strong>'+absent+'</strong></div>'
+  +'<div style="display:flex;justify-content:space-between;padding:8px 0;font-size:13px;color:#ffb300"><span>Late</span><strong>'+late+'</strong></div>'
+  +'</div></div>'
+  +(absent>=3?'<div class="al al-warn">&#9888;&#65039; '+ch.first_name+' has been absent '+absent+' times. Contact the school if needed.</div>':'')
+  +((rate||100)>=90?'<div class="al al-ok">&#9989; Excellent attendance &mdash; '+rate+'%! Keep it up.</div>':'')
+
+  : '<div style="text-align:center;padding:32px;color:var(--chalk3)"><div style="font-size:36px;margin-bottom:10px">&#9989;</div><div style="font-size:13px;font-weight:600;margin-bottom:6px">Attendance loading</div><div style="font-size:11px">Records appear once teachers take daily registers</div></div>');
+}
+
+// ── PAYMENT MODAL ──
+function showPayModal(method){
+  const sch=APP.school, ch=APP.child, cur=sch.currency||'UGX';
+  const inst={
+    'MTN MoMo':{color:'#ffb300',steps:['Dial <strong>*165#</strong>','Select <strong>Send Money</strong>','Business No: <strong>'+(sch.mtn_momo_paybill||'Contact school')+'</strong>','Reference: <strong>'+(ch.student_number||ch.id.slice(0,8))+'</strong>','Confirm with PIN']},
+    'Airtel Money':{color:'#ef5350',steps:['Dial <strong>*185#</strong>','Select <strong>Pay Bill</strong>','Merchant: <strong>'+(sch.airtel_money_code||'Contact school')+'</strong>','Reference: <strong>'+(ch.student_number||ch.id.slice(0,8))+'</strong>','Confirm with PIN']},
+    'M-Pesa':{color:'#66bb6a',steps:['Dial <strong>*334#</strong> or use M-Pesa App','Select <strong>Pay Bill</strong>','Business No: <strong>'+(sch.mpesa_paybill||'Contact school')+'</strong>','Account No: <strong>'+(ch.student_number||ch.id.slice(0,8))+'</strong>','Enter amount &amp; confirm']},
+    'Bank':{color:'#42a5f5',steps:['Bank: <strong>'+(sch.bank_name||'Contact school')+'</strong>','Account: <strong>'+(sch.bank_account_number||'—')+'</strong>','Branch: <strong>'+(sch.bank_branch||'—')+'</strong>','Reference: <strong>'+ch.first_name+' '+ch.last_name+'</strong>']},
+  };
+  const info=inst[method]||inst['MTN MoMo'];
+  const modal=document.createElement('div');
+  modal.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.85);backdrop-filter:blur(8px);z-index:9999;display:flex;align-items:flex-end;max-width:480px;margin:0 auto;left:50%;transform:translateX(-50%);width:100%;';
+  modal.innerHTML='<div style="background:var(--bg2);border:1px solid var(--line);border-radius:20px 20px 0 0;padding:20px;width:100%;animation:slideUp .35s var(--spring)">'
+  +'<div style="font-family:\'Playfair Display\',serif;font-size:18px;font-weight:700;margin-bottom:4px">'+method+' Payment</div>'
+  +'<div style="font-size:11px;color:var(--chalk3);margin-bottom:14px">'+ch.first_name+' '+ch.last_name+' &middot; '+sch.name+'</div>'
+  +'<div style="background:rgba(76,175,80,.06);border:1px solid var(--line2);border-radius:12px;padding:14px;margin-bottom:12px">'
+  +'<div style="font-size:11px;font-weight:700;color:'+info.color+';margin-bottom:10px">&#128242; '+method+' Instructions</div>'
+  +'<ol style="padding-left:18px;display:flex;flex-direction:column;gap:6px">'+info.steps.map(s=>'<li style="font-size:12px;color:var(--chalk2);line-height:1.5">'+s+'</li>').join('')+'</ol></div>'
+  +'<div class="al al-info" style="font-size:11px">After payment, SMS confirmation to: <strong>'+(sch.phone||'school office')+'</strong></div>'
+  +'<button class="btn btn-g" onclick="this.closest(\'[style*=fixed]\').remove();paymentDone(\''+method+'\')" style="margin-top:12px">I\'ve Made the Payment &#10003;</button>'
+  +'<button class="btn btn-ghost btn-sm" onclick="this.closest(\'[style*=fixed]\').remove()" style="margin-top:8px">Close</button></div>';
+  document.body.appendChild(modal);
+  modal.addEventListener('click',e=>{ if(e.target===modal) modal.remove(); });
+}
+
+function paymentDone(m){
+  const t=document.createElement('div');
+  t.style.cssText='position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--bg4);border:1px solid rgba(76,175,80,.3);border-radius:12px;padding:12px 18px;font-size:12px;color:#66bb6a;font-weight:600;z-index:99999;animation:cIn .35s var(--spring);white-space:nowrap;';
+  t.textContent='✅ '+m+' noted — school will confirm via SMS';
+  document.body.appendChild(t);
+  setTimeout(()=>t.remove(),4500);
+}
+
+// ── ON LOAD ──
+window.addEventListener('DOMContentLoaded', async ()=>{
+  const lastSchool = cacheR('last_school', Infinity);
+  const lastPhone  = cacheR('last_phone',  Infinity);
+
+  if(lastSchool){
+    // Always refresh school data from Supabase silently
+    try{
+      const { data } = await sb.from('schools')
+        .select('id,name,short_name,slug,country,exam_board,currency,phone,mtn_momo_paybill,airtel_money_code,mpesa_paybill,bank_name,bank_account_number,bank_branch')
+        .eq('id', lastSchool.id).eq('is_active', true).single();
+      if(data){
+        APP.school = data;
+        cacheW('last_school', data, true);  // refresh permanent cache with latest data
+      } else {
+        APP.school = lastSchool;  // use cached if offline
+      }
+    }catch(e){
+      APP.school = lastSchool;  // offline fallback
+    }
+
+    // If we also have a phone, try to restore full session
+    if(lastPhone){
+      const cachedChildren = cacheR('ch_'+lastPhone, Infinity);
+      if(cachedChildren && cachedChildren.length){
+        APP.phone    = lastPhone;
+        APP.children = cachedChildren;
+        APP.child    = cachedChildren[0];  // default to first child
+
+        // Mount app directly — no login needed
+        document.getElementById('appSchoolName').textContent = APP.school.short_name || APP.school.name;
+        document.getElementById('appSchoolSub').textContent  = APP.school.country + ' \u00b7 ' + APP.school.exam_board;
+        if(APP.children.length > 1) document.getElementById('siblingBtn').style.display = 'block';
+        showScreen('sApp');
+        showTab('home', document.querySelector('.nav-item'));
+        return;
+      }
+      // Phone cached but no children — go to login with school locked
+      APP.phone = lastPhone;
+      document.getElementById('loginPhone').value = lastPhone;
+    }
+
+    // School known, phone unknown — go to login with school pre-filled
+    document.getElementById('loginSchoolName').textContent = APP.school.name;
+    document.getElementById('loginSchoolSub').textContent  = APP.school.country + ' \u00b7 ' + APP.school.exam_board;
+    showScreen('sLogin');
+    return;
+  }
+
+  // Nothing cached — fresh start, show school search
+  showScreen('sSchool');
+});
+</script>
+</body>
+</html>
